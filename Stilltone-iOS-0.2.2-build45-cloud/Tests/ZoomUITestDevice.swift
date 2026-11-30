@@ -108,6 +108,30 @@ final class ZoomUITestDevice {
         }
         let probe = """
         window.receiveCamera(state);
+        if (aspectProbe && !document.getElementById('aspect-test-points')) {
+            const points = document.createElement('aside');
+            points.id = 'aspect-test-points';
+            points.style.cssText='position:fixed;left:1px;top:18px;z-index:9999;pointer-events:none;color:white;font:6px system-ui';
+            document.body.append(points);
+            let last='';
+            function locate() {
+                const list=[];
+                const buttons=[document.querySelector('[data-aspect-tile]'),
+                    ...document.querySelectorAll('[data-picker="宽高比"] div button')];
+                for (const button of buttons) {
+                    if(!button) continue;
+                    const rect=button.getBoundingClientRect(), x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+                    if (!rect.width || !button.contains(document.elementFromPoint(x,y))) continue;
+                    const label=button.hasAttribute('data-aspect-tile')?'tile':button.textContent.trim();
+                    list.push(['aspect point',label,(x/innerWidth).toFixed(5),(y/innerHeight).toFixed(5)].join(' '));
+                }
+                const signature=list.join('|');
+                if(signature===last)return;
+                last=signature;
+                points.replaceChildren(...list.map(text=>{const el=document.createElement('div');el.textContent=text;return el}));
+            }
+            locate(); setInterval(locate,120);
+        }
         let panel = document.getElementById('zoom-test-probe');
         if (!panel) {
             panel = document.createElement('div');
@@ -209,6 +233,7 @@ final class ZoomUITestDevice {
         }
         requestAnimationFrame(measure);
         """
-        STCallPageScript(web, probe, ["state":state,"count":commands,"modeCount":modeCommands,"frames":frames,"duration":PresetZoomMotion.duration], nil)
+        STCallPageScript(web, probe, ["state":state,"count":commands,"modeCount":modeCommands,"frames":frames,
+            "aspectProbe":ProcessInfo.processInfo.arguments.contains("-aspect-ui-test"),"duration":PresetZoomMotion.duration], nil)
     }
 }

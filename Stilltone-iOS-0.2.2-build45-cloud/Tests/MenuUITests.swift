@@ -4,7 +4,7 @@ final class MenuUITests: XCTestCase {
     func testPhotoAspectFramesSettleOnIPhone14Pro() throws {
         continueAfterFailure = false
         let app = XCUIApplication(bundleIdentifier:"com.example.flstudio.camera")
-        app.launchArguments = ["-menu-test-scene"]
+        app.launchArguments = ["-zoom-ui-test","-menu-test-scene","-aspect-ui-test"]
         app.launch()
         defer { app.terminate() }
         XCUIDevice.shared.orientation = .portrait
@@ -40,14 +40,18 @@ final class MenuUITests: XCTestCase {
         let toggle = app.buttons["拍摄控制"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout:12))
         toggle.tap()
-        let grip = app.buttons["收起拍摄菜单"].firstMatch
-        XCTAssertTrue(grip.waitForExistence(timeout:5))
-        grip.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5))
-            .withOffset(CGVector(dx:113,dy:63)).tap()
+        func tapControl(_ name:String) throws {
+            let prefix = "aspect point \(name) "
+            let point = app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@",prefix)).firstMatch
+            XCTAssertTrue(point.waitForExistence(timeout:10),name)
+            let fields = point.label.dropFirst(prefix.count).split(separator:" ")
+            XCTAssertEqual(fields.count,2)
+            let x = try XCTUnwrap(Double(fields[0])), y = try XCTUnwrap(Double(fields[1]))
+            app.coordinate(withNormalizedOffset:CGVector(dx:CGFloat(x),dy:CGFloat(y))).tap()
+        }
+        try tapControl("tile")
         for (ratio, yFraction) in [("16:9", 0.0649452), ("1:1", 0.1967919), ("4:3", 0.1382)] {
-            let option = app.buttons.matching(NSPredicate(format:"label == %@",ratio)).firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout:5),ratio)
-            option.tap()
+            try tapControl(ratio)
             let target = app.frame.height * CGFloat(yFraction)
             let arrived = XCTNSPredicateExpectation(predicate:NSPredicate { _,_ in
                 guard let edge = try? topEdge() else { return false }
