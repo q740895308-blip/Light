@@ -432,11 +432,11 @@ private struct ViewfinderCrop: AnimatableModifier {
     var viewport: CGRect
     let surface: CGSize
 
-    var animatableData: AnimatablePair<CGPoint.AnimatableData, CGSize.AnimatableData> {
-        get { AnimatablePair(viewport.origin.animatableData,viewport.size.animatableData) }
+    typealias CoordinatePair = AnimatablePair<CGFloat, CGFloat>
+    var animatableData: AnimatablePair<CoordinatePair, CoordinatePair> {
+        get { AnimatablePair(CoordinatePair(viewport.minX,viewport.minY),CoordinatePair(viewport.width,viewport.height)) }
         set {
-            viewport.origin.animatableData = newValue.first
-            viewport.size.animatableData = newValue.second
+            viewport = CGRect(x:newValue.first.first,y:newValue.first.second,width:newValue.second.first,height:newValue.second.second)
         }
     }
 
